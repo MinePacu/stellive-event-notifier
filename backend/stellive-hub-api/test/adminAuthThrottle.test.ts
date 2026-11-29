@@ -52,9 +52,9 @@ type App = Awaited<ReturnType<typeof createApp>>["app"];
 function login(app: App, token: string, headers: Record<string, string> = {}, remoteAddress?: string) {
   return app.inject({
     method: "POST",
-    url: "/admin/login",
-    headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
-    payload: `token=${encodeURIComponent(token)}`,
+    url: "/v1/admin/session",
+    headers: { "content-type": "application/json", ...headers },
+    payload: { token },
     remoteAddress
   });
 }
@@ -64,6 +64,17 @@ function bearer(app: App, url: string, token: string, headers: Record<string, st
 }
 
 describe("failed admin/internal auth throttling", () => {
+  it.each(["/v1/admin/session", "/admin/legacy"])("throttles bearer authentication on %s", async (url) => {
+    const { app } = await createApp();
+    for (let i = 0; i < 10; i += 1) {
+      expect((await bearer(app, url, "wrong")).statusCode).toBe(401);
+    }
+    const blocked = await bearer(app, url, adminToken);
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json()).toEqual({ error: "auth_rate_limited" });
+    await app.close();
+  });
+
   it("blocks the 11th admin login attempt even with the correct token, then recovers after the window", async () => {
     const { app, clock } = await createApp();
     for (let i = 0; i < 10; i += 1) {
@@ -72,25 +83,26 @@ describe("failed admin/internal auth throttling", () => {
 
     const blocked = await login(app, adminToken);
     expect(blocked.statusCode).toBe(429);
-    expect(blocked.headers["content-type"]).toContain("text/html");
+    expect(blocked.json()).toEqual({ error: "auth_rate_limited" });
     expect(String(blocked.headers["set-cookie"])).not.toContain("stellive_admin_session");
     expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
     expect(Number(blocked.headers["retry-after"])).toBeLessThanOrEqual(windowMs / 1000);
 
     clock.value += windowMs + 1000;
     const recovered = await login(app, adminToken);
-    expect(recovered.statusCode).toBe(303);
+    expect(recovered.statusCode).toBe(204);
     await app.close();
   });
 
-  it("returns the translated message on the throttled login page", async () => {
+  it("returns the shared JSON rate-limit error regardless of the login locale", async () => {
     const { app } = await createApp();
     for (let i = 0; i < 10; i += 1) await login(app, "wrong");
     const en = await login(app, adminToken, { "accept-language": "en" });
     expect(en.statusCode).toBe(429);
-    expect(en.body).toContain("Too many failed attempts");
+    expect(en.json()).toEqual({ error: "auth_rate_limited" });
     const ko = await login(app, adminToken, { "accept-language": "ko" });
-    expect(ko.body).toContain("시도");
+    expect(ko.statusCode).toBe(429);
+    expect(ko.json()).toEqual({ error: "auth_rate_limited" });
     await app.close();
   });
 
@@ -142,7 +154,7 @@ describe("failed admin/internal auth throttling", () => {
   it("clears the counter after a successful authentication", async () => {
     const { app } = await createApp();
     for (let i = 0; i < 9; i += 1) await login(app, "wrong");
-    expect((await login(app, adminToken)).statusCode).toBe(303);
+    expect((await login(app, adminToken)).statusCode).toBe(204);
     for (let i = 0; i < 10; i += 1) {
       expect((await login(app, "wrong")).statusCode, `attempt ${i + 1}`).toBe(401);
     }
@@ -156,7 +168,7 @@ describe("failed admin/internal auth throttling", () => {
       expect((await login(app, "wrong", { "x-forwarded-for": "203.0.113.10" })).statusCode).toBe(401);
     }
     expect((await login(app, adminToken, { "x-forwarded-for": "203.0.113.10" })).statusCode).toBe(429);
-    expect((await login(app, adminToken, { "x-forwarded-for": "203.0.113.11" })).statusCode).toBe(303);
+    expect((await login(app, adminToken, { "x-forwarded-for": "203.0.113.11" })).statusCode).toBe(204);
     await app.close();
   });
 
@@ -166,14 +178,14 @@ describe("failed admin/internal auth throttling", () => {
       expect((await login(app, "wrong", { "x-forwarded-for": `203.0.113.${i}` }, "198.51.100.7")).statusCode).toBe(401);
     }
     expect((await login(app, adminToken, { "x-forwarded-for": "203.0.113.200" }, "198.51.100.7")).statusCode).toBe(429);
-    expect((await login(app, adminToken, {}, "198.51.100.8")).statusCode).toBe(303);
+    expect((await login(app, adminToken, {}, "198.51.100.8")).statusCode).toBe(204);
     await app.close();
   });
 
   it("marks the admin session cookie Secure behind a trusted HTTPS proxy", async () => {
     const trusted = await createApp({ TRUST_PROXY: "true" });
     const secure = await login(trusted.app, adminToken, { "x-forwarded-proto": "https" });
-    expect(secure.statusCode).toBe(303);
+    expect(secure.statusCode).toBe(204);
     expect(String(secure.headers["set-cookie"])).toContain("Secure");
     await trusted.app.close();
 
