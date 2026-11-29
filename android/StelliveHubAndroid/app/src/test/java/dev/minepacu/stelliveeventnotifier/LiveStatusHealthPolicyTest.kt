@@ -40,10 +40,34 @@ class LiveStatusHealthPolicyTest {
     @Test
     fun okAndRateLimitedWithoutStaleKeepLegacyLabels() {
         listOf("ok", "rate_limited").forEach { state ->
-            assertEquals("서버 liveStatus", label(health(state)))
+            assertEquals("서버 liveStatus", label(health(state, "2026-10-20T11:59:00Z")))
             assertEquals(emptyLabel, label(health(state, "2026-10-20T11:59:00Z"), empty = true))
-            assertNull(LiveStatusHealthPolicy.notice(health(state), null, now))
+            assertNull(LiveStatusHealthPolicy.notice(health(state, "2026-10-20T11:59:00Z"), null, now))
         }
+    }
+
+    @Test
+    fun missingOrInvalidSuccessTimeIsUnavailable() {
+        listOf("ok", "rate_limited").forEach { state ->
+            listOf(null, "garbage").forEach { timestamp ->
+                val h = health(state, timestamp)
+                assertEquals("서버 연결됨 · 라이브 상태 확인 불가", label(h))
+                assertEquals("서버 연결됨 · 라이브 상태 확인 불가", label(h, empty = true))
+                assertEquals(
+                    "지금은 방송 상태를 확인할 수 없어요. 방송 중이어도 표시되지 않을 수 있어요.",
+                    LiveStatusHealthPolicy.notice(h, null, now),
+                )
+            }
+        }
+    }
+
+    @Test
+    fun oldServerWithoutHealthDecodesWithoutWarning() {
+        val json = """{"config":{"unofficialProject":true,"catalogVersion":"x","officialYoutubeLiveExcluded":true,"hubCalendarEnabled":true}}"""
+        val decoded = HubApiClient.moshi().adapter(BootstrapResponseDto::class.java).fromJson(json)
+        assertNull(decoded?.liveStatusHealth)
+        assertEquals(emptyLabel, label(decoded?.liveStatusHealth, empty = true))
+        assertNull(LiveStatusHealthPolicy.notice(decoded?.liveStatusHealth, null, now))
     }
 
     @Test

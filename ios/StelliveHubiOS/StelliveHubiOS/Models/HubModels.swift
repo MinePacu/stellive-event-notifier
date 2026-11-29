@@ -1993,6 +1993,15 @@ struct LiveStatusHealthResponse: Codable, Equatable {
 enum LiveStatusHealthPolicy {
     static let staleThreshold: TimeInterval = 5 * 60
 
+    private static func isUnavailable(_ health: LiveStatusHealthResponse?) -> Bool {
+        guard let health else { return false }
+        switch health.state {
+        case .unavailable: return true
+        case .ok, .rateLimited: return parseInstant(health.lastSuccessfulAt) == nil
+        case .disabled: return false
+        }
+    }
+
     static func parseInstant(_ value: String?) -> Date? {
         guard let value else { return nil }
         let fractional = ISO8601DateFormatter()
@@ -2016,6 +2025,7 @@ enum LiveStatusHealthPolicy {
         serverTime: String?,
         now: Date = Date()
     ) -> String {
+        if isUnavailable(health) { return "서버 연결됨 · 라이브 상태 확인 불가" }
         switch health?.state {
         case .unavailable: return "서버 연결됨 · 라이브 상태 확인 불가"
         case .disabled: return "서버 연결됨 · 라이브 수집 꺼짐"
@@ -2028,6 +2038,7 @@ enum LiveStatusHealthPolicy {
     }
 
     static func notice(health: LiveStatusHealthResponse?, serverTime: String?, now: Date = Date()) -> String? {
+        if isUnavailable(health) { return "지금은 방송 상태를 확인할 수 없어요. 방송 중이어도 표시되지 않을 수 있어요." }
         switch health?.state {
         case .unavailable: return "지금은 방송 상태를 확인할 수 없어요. 방송 중이어도 표시되지 않을 수 있어요."
         case .disabled: return "라이브 상태 수집이 꺼져 있어요."

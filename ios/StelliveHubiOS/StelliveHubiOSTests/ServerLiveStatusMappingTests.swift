@@ -227,7 +227,26 @@ final class LiveStatusHealthPolicyTests: XCTestCase {
 
     func testOkAndRateLimitedFresh() {
         XCTAssertEqual(label(health(.ok, lastOK: -60), empty: false), "서버 liveStatus")
-        XCTAssertEqual(label(health(.rateLimited)), "서버 연결됨 · 라이브 폴링 꺼짐/데이터 없음")
+        XCTAssertEqual(label(health(.rateLimited, lastOK: -60)), "서버 연결됨 · 라이브 폴링 꺼짐/데이터 없음")
+    }
+
+    func testMissingOrInvalidSuccessTimeIsUnavailable() {
+        for state in [LiveStatusHealthResponse.State.ok, .rateLimited] {
+            for timestamp: String? in [nil, "garbage"] {
+                let h = LiveStatusHealthResponse(state: state, lastSuccessfulAt: timestamp)
+                XCTAssertEqual(label(h), "서버 연결됨 · 라이브 상태 확인 불가")
+                XCTAssertEqual(label(h, empty: false), "서버 연결됨 · 라이브 상태 확인 불가")
+                XCTAssertEqual(LiveStatusHealthPolicy.notice(health: h, serverTime: nil, now: now), "지금은 방송 상태를 확인할 수 없어요. 방송 중이어도 표시되지 않을 수 있어요.")
+            }
+        }
+    }
+
+    func testOldServerWithoutHealthDecodesWithoutWarning() throws {
+        let json = #"{"config":{"unofficialProject":true,"catalogVersion":"v","officialYoutubeLiveExcluded":true,"hubCalendarEnabled":true}}"#
+        let decoded = try JSONDecoder().decode(BootstrapResponse.self, from: Data(json.utf8))
+        XCTAssertNil(decoded.liveStatusHealth)
+        XCTAssertEqual(label(decoded.liveStatusHealth), "서버 연결됨 · 라이브 폴링 꺼짐/데이터 없음")
+        XCTAssertNil(LiveStatusHealthPolicy.notice(health: decoded.liveStatusHealth, serverTime: nil, now: now))
     }
 
     func testStaleBoundary() {

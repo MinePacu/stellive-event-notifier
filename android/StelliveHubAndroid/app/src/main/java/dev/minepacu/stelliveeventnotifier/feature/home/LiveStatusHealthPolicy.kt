@@ -43,7 +43,11 @@ object LiveStatusHealthPolicy {
                 val last = parse(health?.lastSuccessfulAt)
                 val reference = parse(serverTime) ?: now
                 val age = last?.let { Duration.between(it, reference) }
-                if (age != null && age > STALE_THRESHOLD) Status.Stale(age.toMinutes()) else Status.Fresh
+                when {
+                    age == null -> Status.Unavailable
+                    age > STALE_THRESHOLD -> Status.Stale(age.toMinutes())
+                    else -> Status.Fresh
+                }
             }
             else -> Status.Fresh
         }
