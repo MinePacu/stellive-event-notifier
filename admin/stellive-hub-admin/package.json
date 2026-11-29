@@ -13,6 +13,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "vitest run",
     "preview": "vite preview",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
@@ -83,7 +84,8 @@
     "prettier-plugin-tailwindcss": "^0.7.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.58.2",
-    "vite": "^8.0.8"
+    "vite": "^8.0.8",
+    "vitest": "2.1.9"
   },
   "description": "Stellive Hub Admin console (based on satnaing/shadcn-admin, MIT)"
 }

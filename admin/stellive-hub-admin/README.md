@@ -54,6 +54,7 @@ same-origin.
 ```sh
 pnpm build    # tsc -b && vite build -> dist/
 pnpm lint
+pnpm test     # API credential boundaries and session lifecycle regression tests
 ```
 
 The web build uses base `/admin/`; the backend serves `dist/` at `/admin`.
