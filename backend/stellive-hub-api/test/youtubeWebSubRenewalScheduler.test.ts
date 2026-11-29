@@ -55,10 +55,16 @@ describe("decideYoutubeWebSubRenewal", () => {
 });
 
 describe("shouldStartYoutubeWebSubRenewal", () => {
-  const env = { HUB_EVENTS_STORAGE_MODE: "prisma", YOUTUBE_WEBSUB_AUTO_RENEW_ENABLED: true, NODE_ENV: "production" };
+  const env = {
+    HUB_EVENTS_STORAGE_MODE: "prisma",
+    YOUTUBE_WEBSUB_ENABLED: true,
+    YOUTUBE_WEBSUB_AUTO_RENEW_ENABLED: true,
+    NODE_ENV: "production",
+  };
   it("only starts in prisma mode, enabled, non-test, without injected dependencies", () => {
     expect(shouldStartYoutubeWebSubRenewal(env)).toBe(true);
     expect(shouldStartYoutubeWebSubRenewal({ ...env, HUB_EVENTS_STORAGE_MODE: "memory" })).toBe(false);
+    expect(shouldStartYoutubeWebSubRenewal({ ...env, YOUTUBE_WEBSUB_ENABLED: false })).toBe(false);
     expect(shouldStartYoutubeWebSubRenewal({ ...env, YOUTUBE_WEBSUB_AUTO_RENEW_ENABLED: false })).toBe(false);
     expect(shouldStartYoutubeWebSubRenewal({ ...env, NODE_ENV: "test" })).toBe(false);
     expect(shouldStartYoutubeWebSubRenewal(env, { dependenciesInjected: true })).toBe(false);
