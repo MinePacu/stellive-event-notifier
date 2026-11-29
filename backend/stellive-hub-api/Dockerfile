@@ -19,7 +19,7 @@ COPY shared ./shared
 WORKDIR /app/backend/stellive-hub-api
 RUN node ./node_modules/prisma/build/index.js generate
 RUN node ./node_modules/typescript/bin/tsc -p tsconfig.json
-RUN pnpm prune --prod --ignore-scripts
+RUN CI=true pnpm prune --prod --ignore-scripts
 
 FROM node:22-alpine AS admin-web
 RUN corepack enable
@@ -44,5 +44,6 @@ COPY --from=build /app/shared ./shared
 COPY --from=admin-web /app/admin/stellive-hub-admin/dist ./admin/stellive-hub-admin/dist
 
 WORKDIR /app/backend/stellive-hub-api
+USER node
 EXPOSE 4000
 CMD ["npm", "start"]

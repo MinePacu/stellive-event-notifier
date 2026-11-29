@@ -6,15 +6,18 @@ import {
   authenticateBearerToken,
   clearAdminSessionCookie,
   createAdminSessionCookie,
+  isSecureRequest,
   shouldEnableAdminConsole
 } from "../admin/adminAuth.js";
 import { renderAdminConsoleHtml } from "../admin/adminConsoleHtml.js";
 import type { AdminLocale } from "../admin/adminI18n.js";
 import { createAdminLanguageCookie, resolveAdminLocale } from "../admin/adminLocale.js";
+import { AuthFailureLimiter, sendAuthRateLimited } from "../admin/authFailureLimiter.js";
 import type { AppEnv } from "../config/env.js";
 
 export interface AdminRoutesOptions {
   env: AppEnv;
+  authFailureLimiter?: AuthFailureLimiter;
 }
 
 const privilegedRouteOptions: RouteShorthandOptions = {
@@ -72,6 +75,7 @@ const adminConsoleMimeTypes: Record<string, string> = {
 };
 
 export async function registerAdminRoutes(app: FastifyInstance, options: AdminRoutesOptions) {
+  const authFailureLimiter = options.authFailureLimiter ?? new AuthFailureLimiter();
   const distDir = resolveAdminConsoleDistDir(options.env.ADMIN_CONSOLE_DIST_DIR);
 
   app.get("/v1/admin/session", privilegedRouteOptions, async (request: FastifyRequest, reply: FastifyReply) => {
@@ -79,10 +83,14 @@ export async function registerAdminRoutes(app: FastifyInstance, options: AdminRo
     if (unavailable) return unavailable;
 
     reply.headers(adminConsoleNoStoreHeaders());
+    const retryAfterSeconds = authFailureLimiter.retryAfterSeconds(request.ip);
+    if (retryAfterSeconds !== undefined) return sendAuthRateLimited(reply, retryAfterSeconds);
+
     const authorizationHeader = readHeader(request.headers.authorization, ",");
     const auth = authorizationHeader
       ? authenticateBearerToken(authorizationHeader, options.env.ADMIN_CONSOLE_TOKEN)
       : authenticateAdminSessionCookie(readHeader(request.headers.cookie, "; "), options.env.ADMIN_CONSOLE_TOKEN);
+    authFailureLimiter.recordResult(request.ip, auth);
     if (!auth.ok) {
       return reply.code(401).send({ error: auth.reason });
     }
@@ -95,8 +103,12 @@ export async function registerAdminRoutes(app: FastifyInstance, options: AdminRo
     if (unavailable) return unavailable;
 
     reply.headers(adminConsoleNoStoreHeaders());
+    const retryAfterSeconds = authFailureLimiter.retryAfterSeconds(request.ip);
+    if (retryAfterSeconds !== undefined) return sendAuthRateLimited(reply, retryAfterSeconds);
+
     const token = readSessionToken(request.body);
     const auth = authenticateBearerToken(token ? `Bearer ${token}` : undefined, options.env.ADMIN_CONSOLE_TOKEN);
+    authFailureLimiter.recordResult(request.ip, auth);
     if (!auth.ok) {
       return reply.code(401).send({ error: "invalid_admin_token" });
     }
@@ -161,10 +173,14 @@ export async function registerAdminRoutes(app: FastifyInstance, options: AdminRo
     const unavailable = sendAdminConsoleUnavailable(options.env, reply);
     if (unavailable) return unavailable;
 
+    const retryAfterSeconds = authFailureLimiter.retryAfterSeconds(request.ip);
+    if (retryAfterSeconds !== undefined) return sendAuthRateLimited(reply, retryAfterSeconds);
+
     const authorizationHeader = readHeader(request.headers.authorization, ",");
     const auth = authorizationHeader
       ? authenticateBearerToken(authorizationHeader, options.env.ADMIN_CONSOLE_TOKEN)
       : authenticateAdminSessionCookie(readHeader(request.headers.cookie, "; "), options.env.ADMIN_CONSOLE_TOKEN);
+    authFailureLimiter.recordResult(request.ip, auth);
     if (!auth.ok) {
       if (authorizationHeader) {
         return reply.code(401).headers(adminConsoleNoStoreHeaders()).send({ error: auth.reason });
@@ -305,8 +321,4 @@ function adminConsoleNoStoreHeaders(): Record<string, string> {
     "Cache-Control": "no-store",
     Pragma: "no-cache"
   };
-}
-
-function isSecureRequest(request: FastifyRequest, forceSecureCookie: boolean): boolean {
-  return forceSecureCookie || request.protocol === "https";
 }
