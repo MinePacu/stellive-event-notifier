@@ -39,8 +39,9 @@ struct ReservationSummaryCard: View {
     private var summary: String {
         let pending = store.pendingCount
         let upcoming = store.upcomingRecords.count
-        if let date = store.upcomingRecords.first?.effectiveStartsAt {
-            return "확인 필요 \(pending)개 · 예정된 내역 \(upcoming)개 · \(date.formatted(.dateTime.month().day()))"
+        if let record = store.upcomingRecords.first, let date = record.effectiveStartsAt {
+            let label = ReservationDateDisplayPolicy.startText(record: record, date, dateStyle: .abbreviated)
+            return "확인 필요 \(pending)개 · 예정된 내역 \(upcoming)개 · \(label)"
         }
         return "확인 필요 \(pending)개 · 예정된 내역 \(upcoming)개"
     }
