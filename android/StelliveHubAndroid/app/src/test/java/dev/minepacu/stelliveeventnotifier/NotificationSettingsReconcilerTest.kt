@@ -120,7 +120,7 @@ class NotificationSettingsReconcilerTest {
         assertFalse(store.load().dirty)
     }
 
-    // Adoption now requires at least one owned scoped rule on the server; a global-only rule triggers a push instead.
+    // Scoped rules are adopted directly; global-only rules are retained during detailed-settings migration.
     @Test
     fun launchWithCleanStorePullsServerRulesWhenScopedRulesExist() = runTest {
         remote.fetchResult = HubNetworkResult.Success(
@@ -134,13 +134,16 @@ class NotificationSettingsReconcilerTest {
     }
 
     @Test
-    fun launchWithCleanStoreAndGlobalOnlyServerPushesLocalValuesOnce() = runTest {
+    fun launchWithCleanStoreAndGlobalOnlyServerPreservesOptOutWhileAddingLocalDetails() = runTest {
         remote.fetchResult = HubNetworkResult.Success(RemoteNotificationPreferences(false, false))
+        val local = base.copy(memberEnabled = base.memberEnabled + ("gangzi" to false))
 
-        assertEquals(SyncOutcome.SYNCED, reconciler.reconcileOnLaunch(base))
+        assertEquals(SyncOutcome.SYNCED, reconciler.reconcileOnLaunch(local))
 
-        assertEquals(listOf(reconciler.effective(base)), remote.pushed)
-        assertEquals(snapshot(true, true, false), store.load())
+        assertFalse(remote.pushed.single().globalEnabled)
+        assertFalse(remote.pushed.single().serviceAnnouncementsEnabled)
+        assertEquals(false, remote.pushed.single().memberEnabled["gangzi"])
+        assertEquals(snapshot(false, false, false), store.load())
     }
 
     @Test
@@ -154,13 +157,14 @@ class NotificationSettingsReconcilerTest {
     }
 
     @Test
-    fun launchWithGlobalOnlyServerPushFailureStaysUnchangedLocally() = runTest {
+    fun launchWithGlobalOnlyServerPushFailureStillPreservesServerOptOut() = runTest {
         remote.fetchResult = HubNetworkResult.Success(RemoteNotificationPreferences(false, false))
         remote.pushResults += PreferenceSyncResult.Failed
 
         assertEquals(SyncOutcome.KEPT_LOCAL, reconciler.reconcileOnLaunch(base))
 
-        assertEquals(snapshot(true, true, false), store.load())
+        assertFalse(remote.pushed.single().globalEnabled)
+        assertEquals(snapshot(false, false, false), store.load())
     }
 
     @Test

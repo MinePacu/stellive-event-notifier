@@ -995,10 +995,10 @@ final class ServerHubStoreTests: XCTestCase {
         XCTAssertFalse(mock.isServerSyncDirty)
     }
 
-    func testLaunchWithoutDirtyFlagAndOnlyGlobalRuleOnServerPushesLocalSettingsOnce() async throws {
+    func testLaunchWithoutDirtyFlagPreservesServerGlobalOptOutWhileAddingLocalDetails() async throws {
         let stub = PreferenceServerStub()
         stub.getBody = preferencesJSON(global: globalPreferenceJSON(
-            enabled: true, tapAction: "open_app", deliveryMode: "standard", serviceAnnouncements: "true"
+            enabled: false, tapAction: "open_app", deliveryMode: "standard", serviceAnnouncements: "false"
         ))
         let persistence = makeSettingsPersistence()
         var local = NotificationSettingsState()
@@ -1016,9 +1016,30 @@ final class ServerHubStoreTests: XCTestCase {
         let request = try JSONDecoder().decode(UpdatePreferencesRequest.self, from: try XCTUnwrap(stub.putBodies.first))
         XCTAssertEqual(request.preferences.first { $0.memberId == "gangzi" }?.enabled, false)
         XCTAssertEqual(request.preferences.last?.quietHours?.enabled, true)
-        XCTAssertEqual(request.preferences.last?.tapAction, "open_platform")
-        XCTAssertEqual(mock.settings, local)
+        XCTAssertEqual(request.preferences.last?.tapAction, "open_app")
+        XCTAssertEqual(request.preferences.last?.enabled, false)
+        XCTAssertEqual(request.preferences.last?.serviceAnnouncementsEnabled, false)
+        XCTAssertFalse(mock.settings.globalEnabled)
+        XCTAssertFalse(mock.settings.serviceAnnouncementsEnabled)
+        XCTAssertEqual(persistence.loadSettings(), mock.settings)
         XCTAssertFalse(mock.isServerSyncDirty)
+    }
+
+    func testLaunchGlobalOnlyMigrationFailureStillPreservesServerOptOut() async {
+        let stub = PreferenceServerStub()
+        stub.getBody = preferencesJSON(global: globalPreferenceJSON(
+            enabled: false, tapAction: "open_app", deliveryMode: "standard", serviceAnnouncements: "false"
+        ))
+        stub.putStatus = 503
+        let persistence = makeSettingsPersistence()
+        let mock = MockHubStore(settingsPersistence: persistence)
+        let store = makeStore(sleep: { _ in }, fallback: mock, handler: stub.handle)
+
+        await store.reconcileNotificationSettingsOnLaunch()
+
+        XCTAssertFalse(mock.settings.globalEnabled)
+        XCTAssertFalse(mock.settings.serviceAnnouncementsEnabled)
+        XCTAssertEqual(persistence.loadSettings(), mock.settings)
     }
 
     func testLaunchWithoutDirtyFlagAndNoServerRulesPushesLocalSettings() async {

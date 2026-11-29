@@ -86,7 +86,12 @@ internal class NotificationSettingsReconciler(
         if (store.load().dirty) return sync(effective(base))
         val fetched = remote.fetchRemote() as? HubNetworkResult.Success ?: return SyncOutcome.KEPT_LOCAL
         val serverRule = fetched.value
-        if (serverRule == null || !serverRule.hasOwnedScopedRules) return sync(effective(base))
+        if (serverRule == null) return sync(effective(base))
+        if (!serverRule.hasOwnedScopedRules) {
+            // Preserve the existing global opt-out while uploading previously local scoped settings.
+            if (!store.applyServer(serverRule) { !it.dirty }) return SyncOutcome.KEPT_LOCAL
+            return sync(effective(base))
+        }
         // A toggle made while the request was in flight is dirty and must not be overwritten.
         return if (store.applyServer(serverRule) { !it.dirty }) SyncOutcome.SERVER_APPLIED else SyncOutcome.KEPT_LOCAL
     }

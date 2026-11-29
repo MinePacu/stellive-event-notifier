@@ -219,6 +219,8 @@ final class ServerHubStore: ObservableObject {
         // Only a global rule (or nothing) means an older build or a new device: the detailed local
         // settings were never uploaded, so push them instead of adopting the server's defaults.
         if !response.preferences.contains(where: { Self.detailedPreferenceScopes.contains($0.scope) }) {
+            // Preserve existing global opt-outs while adding previously local detailed settings.
+            fallback.adoptServerSettings(from: response.preferences)
             pendingPreferenceSettings = fallback.settings
             await flushPendingPreferenceSync()
             return
