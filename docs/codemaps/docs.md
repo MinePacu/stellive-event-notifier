@@ -27,13 +27,14 @@ Archived and historical documents, including `docs/superpowers/**` and `docs/han
 - `docs/ARCHITECTURE.md` - High-level architecture boundaries for mobile apps, backend, storage, external APIs, and push delivery.
 - `docs/CHZZK_LIVE_API_STATUS.md` - CHZZK live API verification state and current integration constraints.
 - `docs/CHZZK_LIVE_STATUS_REFRESH_DESIGN.md` - Design for refreshing and caching CHZZK live status.
+- `docs/FCM_TOPIC_AUDIT_DESIGN.md` - Design (not implemented) for FCM topic send and subscription audit records, retention, and admin lookup.
 - `docs/FIREBASE_FCM_BOUNDARY_DESIGN.md` - Boundary design for Firebase Cloud Messaging ownership and safety rules.
 - `docs/FIREBASE_FCM_CODE_DESIGN.md` - Implementation design for FCM client, payloads, push sender, and tests.
 - `docs/HUB_EVENTS_LIST_DATE_NAVIGATION_DESIGN.md` - Design notes for hub event list date navigation.
 - `docs/HUB_EVENTS_READ_API_DESIGN.md` - Public hub event read API design and DTO behavior.
 - `docs/HUB_EVENT_ANNIVERSARY_CALENDAR_CODE_DESIGN.md` - Code design for projecting member birthdays and generation anniversaries into the calendar.
 - `docs/HUB_EVENT_ANNIVERSARY_CALENDAR_DESIGN.md` - Product design for special-day calendar entries.
-- `docs/HUB_EVENT_GOODS_ITEMS_DESIGN.md` - Planned goods-item lists for hub events, collection path, and official store (Fanding) ToS/robots review.
+- `docs/HUB_EVENT_GOODS_ITEMS_DESIGN.md` - Goods-item lists, purchase checklist, and official MD list gallery for hub events, collection path, and official store (Fanding) ToS/robots review.
 - `docs/NOTIFICATION_LOAD_REDUCTION_POLICY.md` - Notification throttling, spike downgrade, collapse, and delivery reduction policy.
 - `docs/NOTIFICATION_POLICY.md` - Authoritative notification preference, delivery, and event-type policy.
 - `docs/PRIVACY_AND_TERMS.md` - Privacy, platform terms, asset, and data handling constraints.

@@ -26,6 +26,7 @@ data class HubDataState(
     val hubEventsSummary: HubEventsSummary,
     val announcementsSummary: AnnouncementsSummary = AnnouncementsSummary(),
     val liveStatusSourceLabel: String = "앱 내 목업",
+    val liveStatusNotice: String? = null,
 )
 
 /**

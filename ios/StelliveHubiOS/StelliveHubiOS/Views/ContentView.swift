@@ -162,6 +162,8 @@ struct ContentView: View {
     }
 
     private func evaluateReservationReturnBanner() {
+        // A delayed evaluation can outlive the foreground transition that scheduled it.
+        guard scenePhase == .active else { return }
         if let message = reservationStore.lastErrorMessage {
             reservationReturnBanner = .error(message)
             return

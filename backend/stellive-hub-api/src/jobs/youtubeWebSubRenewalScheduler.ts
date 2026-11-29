@@ -9,11 +9,17 @@ export function createYoutubeWebSubRenewalLockRunner(): LogRetentionLockRunner {
 }
 
 export function shouldStartYoutubeWebSubRenewal(
-  env: { HUB_EVENTS_STORAGE_MODE: string; YOUTUBE_WEBSUB_AUTO_RENEW_ENABLED: boolean; NODE_ENV: string },
+  env: {
+    HUB_EVENTS_STORAGE_MODE: string;
+    YOUTUBE_WEBSUB_ENABLED: boolean;
+    YOUTUBE_WEBSUB_AUTO_RENEW_ENABLED: boolean;
+    NODE_ENV: string;
+  },
   options: { dependenciesInjected?: boolean } = {}
 ): boolean {
   return (
     env.HUB_EVENTS_STORAGE_MODE === "prisma" &&
+    env.YOUTUBE_WEBSUB_ENABLED &&
     env.YOUTUBE_WEBSUB_AUTO_RENEW_ENABLED &&
     env.NODE_ENV !== "test" &&
     !options.dependenciesInjected

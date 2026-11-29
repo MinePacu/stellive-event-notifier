@@ -129,6 +129,7 @@ class ServerHubRepository(
             return fallback.bootstrap()
                 .mergeCatalogProfileImages(response.value.effectiveCatalog.members)
                 .mergeLiveStatus(response.value.liveStatus)
+                .withLiveStatusHealth(response.value)
                 .copy(announcementsSummary = response.value.announcementsSummary?.toModel() ?: AnnouncementsSummary())
         }
         return fallback.bootstrap().copy(liveStatusSourceLabel = "서버 연결 실패 · 앱 내 목업")
@@ -543,6 +544,14 @@ class ServerHubRepository(
 
     private fun HubNetworkResult<*>.isDeviceAuthFailed() =
         this is HubNetworkResult.Failure && code == HubApiClient.DEVICE_AUTH_FAILED
+
+    private fun HubDataState.withLiveStatusHealth(response: BootstrapResponseDto): HubDataState {
+        val now = Instant.now()
+        return copy(
+            liveStatusSourceLabel = LiveStatusHealthPolicy.label(response.liveStatus.isEmpty(), response.liveStatusHealth, response.serverTime, now),
+            liveStatusNotice = LiveStatusHealthPolicy.notice(response.liveStatusHealth, response.serverTime, now),
+        )
+    }
 
     private fun HubDataState.mergeLiveStatus(liveStatus: List<LiveStatusDto>): HubDataState {
         if (liveStatus.isEmpty()) return copy(liveStatusSourceLabel = "서버 연결됨 · 라이브 폴링 꺼짐/데이터 없음")
