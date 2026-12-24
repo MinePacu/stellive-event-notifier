@@ -4473,7 +4473,7 @@ export function renderAdminConsoleHtml(locale: AdminLocale = "en"): string {
         const item = document.createElement("li");
         item.textContent = [error.field, error.reason, error.message].filter(Boolean).join(" - ");
         hubEventValidationRoot.appendChild(item);
-        const scheduleMatch = String(error.field || "").match(/^scheduleItems\.(\d+)(?:\.(.+))?$/);
+        const scheduleMatch = String(error.field || "").match(/^scheduleItems\\.(\\d+)(?:\\.(.+))?$/);
         if (scheduleMatch) {
           const row = hubEventScheduleItemsRoot.children[Number(scheduleMatch[1])];
           if (row) {

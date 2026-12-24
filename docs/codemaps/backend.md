@@ -52,7 +52,7 @@ Do not read this file for merge-only work unless a conflict or failed check dire
 - `backend/stellive-hub-api/Dockerfile` - Container image definition for the Fastify API service.
 - `backend/stellive-hub-api/docker-compose.yml` - Local Docker Compose stack for the API and supporting services.
 - `backend/stellive-hub-api/package.json` - Node package metadata, scripts, runtime dependencies, and dev dependencies.
-- `backend/stellive-hub-api/package-lock.json` - Locked npm dependency graph for reproducible installs.
+- `backend/stellive-hub-api/pnpm-lock.yaml` - Locked pnpm dependency graph (pnpm 9.15.0) used by CI and the Docker image.
 - `backend/stellive-hub-api/tsconfig.json` - TypeScript compiler configuration for the backend.
 - `backend/stellive-hub-api/prisma/schema.prisma` - Prisma database schema for persisted backend models.
 
