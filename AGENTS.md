@@ -13,6 +13,7 @@ Do not automatically read all project documents. Choose the smallest relevant co
 - iOS: `ios/StelliveHubiOS/AGENTS.md`
 - Documentation: `docs/AGENTS.md`
 - Helper, build, merge, and server-operation scripts: `scripts/AGENTS.md`
+- Simulator/emulator runs, heavy builds/tests, or parallel agents (memory/disk budget): `.agents/skills/memory-budget/SKILL.md`
 - Shared contracts, seeds, or root metadata: use the common rules below and inspect only directly relevant documentation.
 
 ### Merge-Only PR/MR Work
